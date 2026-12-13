@@ -1,0 +1,43 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "data": {
+          ".validate": "newData.hasChildren(['updatedAt'])"
+        }
+      }
+    },
+    "company": {
+      "admin": {
+        ".read": "auth != null && data.val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+      },
+      "inviteCode": {
+        ".read": "auth != null && root.child('company/admin').val() === auth.uid",
+        ".write": "auth != null && root.child('company/admin').val() === auth.uid"
+      },
+      "members": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('company/admin').val() === auth.uid)",
+          ".write": "auth != null && ((auth.uid === $uid && ((newData.child('role').val() === 'admin' && root.child('company/admin').val() === auth.uid) || (newData.child('role').val() === 'member' && root.child('company/inviteCode').exists() && newData.child('code').val() === root.child('company/inviteCode').val()))) || (root.child('company/admin').val() === auth.uid && !newData.exists()))"
+        }
+      },
+      "data": {
+        ".read": "auth != null && root.child('company/members/' + auth.uid).exists()",
+        ".write": "auth != null && root.child('company/members/' + auth.uid).exists()",
+        ".validate": "newData.hasChildren(['updatedAt'])"
+      }
+    },
+    "shared": {
+      "$t": {
+        ".read": "data.child('expiresAt').val() > now",
+        ".write": "auth != null && ((newData.exists() && newData.child('owner').val() === auth.uid && (!data.exists() || data.child('owner').val() === auth.uid)) || (!newData.exists() && data.child('owner').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['owner', 'expiresAt', 'updatedAt'])"
+      }
+    }
+  }
+}
