@@ -8,4 +8,4 @@
 3. Authentication > Settings > Authorized domains > Add `v10turbogearsjoe-collab.github.io`.
 4. GitHub: New repository (public) > "uploading an existing file" > drag everything from this folder > Commit.
 5. Repo > Settings > Pages > Deploy from branch `main` / root > Save.
-6. Open `https://v10turbogearsjoe-collab.github.io/<repo-name>/` and create your account.
+6. Open `https://v10turbogearsjoe-collab.github.io/<repo-name>/` and create your account. ss
