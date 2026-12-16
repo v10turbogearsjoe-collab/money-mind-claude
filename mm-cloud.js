@@ -65,6 +65,7 @@
       <input id="mm-e" type="email" required autocomplete="email" placeholder="Email" class="${inp}">
       <input id="mm-p" type="password" required minlength="6" autocomplete="current-password" placeholder="Password (min 6 characters)" class="${inp}">
       ${co ? `<input id="mm-c" placeholder="Invite code (new staff only)" class="${inp}">` : ''}
+      <label class="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" id="mm-age" class="mt-0.5"><span>I confirm I am 18 or older and agree to the <a href="${ED === 'company' ? '../' : ''}terms.html" target="_blank" class="text-indigo-600 font-bold">Terms</a> and <a href="${ED === 'company' ? '../' : ''}privacy.html" target="_blank" class="text-indigo-600 font-bold">Privacy Policy</a> (required to create an account)</span></label>
       <div id="mm-m" class="text-xs font-bold text-rose-600"></div>
       <button class="${btn}bg-indigo-600 text-white">Sign in</button>
       <button type="button" id="mm-s" class="${btn}bg-slate-100 text-slate-800">Create account</button>
@@ -81,7 +82,10 @@
       })[e.code] || e.message;
     };
     $('mm-f').onsubmit = ev => { ev.preventDefault(); auth.signInWithEmailAndPassword(...creds()).catch(fail); };
-    $('mm-s').onclick = () => { if ($('mm-f').reportValidity()) auth.createUserWithEmailAndPassword(...creds()).catch(fail); };
+    $('mm-s').onclick = () => {
+      if (!$('mm-age').checked) { $('mm-m').className = 'text-xs font-bold text-rose-600'; $('mm-m').textContent = 'Please confirm you are 18 or older and agree to the Terms and Privacy Policy.'; return; }
+      if ($('mm-f').reportValidity()) auth.createUserWithEmailAndPassword(...creds()).catch(fail);
+    };
     $('mm-r').onclick = () => {
       const e = $('mm-e').value.trim();
       if (!e) { $('mm-m').textContent = 'Type your email first.'; return; }
