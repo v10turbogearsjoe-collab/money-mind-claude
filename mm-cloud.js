@@ -234,9 +234,35 @@
       adopt(d); applyCompanyInfoToUI(); renderLiveDashboard();
     }, lock);
   }
+  function verifyView(u) {
+    view(`<div class="bg-white rounded-2xl p-6 w-full max-w-sm space-y-3 shadow-2xl">
+      <h2 class="text-xl font-extrabold text-slate-900">Verify your email</h2>
+      <p class="text-xs text-slate-500">We sent a verification link to <b>${u.email}</b>. Click it, then come back here. Check spam too.</p>
+      <div id="mm-m" class="text-xs font-bold text-rose-600"></div>
+      <button id="mm-v" class="${btn}bg-indigo-600 text-white">I verified - continue</button>
+      <button id="mm-vr" class="${btn}bg-slate-100 text-slate-800">Resend verification email</button>
+      <button id="mm-vo" class="text-xs text-indigo-600 font-bold">Log out</button>
+    </div>`);
+    const msg = (t, ok) => { $('mm-m').className = 'text-xs font-bold ' + (ok ? 'text-emerald-600' : 'text-rose-600'); $('mm-m').textContent = t; };
+    const send = () => u.sendEmailVerification()
+      .then(() => msg('Verification email sent to ' + u.email, true))
+      .catch(e => msg(e.code === 'auth/too-many-requests' ? 'Too many emails sent - wait a bit, then resend.' : e.message));
+    send();
+    $('mm-vr').onclick = send;
+    $('mm-vo').onclick = async () => { wipe(); await auth.signOut(); location.reload(); };
+    $('mm-v').onclick = async () => {
+      await u.reload();
+      if (!u.emailVerified) { msg('Not verified yet - click the link in the email first.'); return; }
+      await u.getIdToken(true); // refresh token so the database sees email_verified
+      view('<div class="text-white font-bold">Loading your books...</div>');
+      try { await enter(u); } catch (e) { note = e.message || 'Access denied.'; await auth.signOut(); }
+    };
+  }
+
   if (isDash) return dash();
   auth.onAuthStateChanged(async u => {
     if (!u) { login(); return; }
+    if (!u.emailVerified) { verifyView(u); return; }
     view('<div class="text-white font-bold">Loading your books...</div>');
     try { await enter(u); } catch (e) { note = e.message || 'Access denied.'; await auth.signOut(); }
   });
