@@ -94,15 +94,30 @@
   function bar(u, role) {
     const b = document.createElement('div');
     b.className = 'fixed bottom-3 right-3 z-50 no-print bg-slate-900/90 text-white text-xs rounded-full pl-3 pr-1 py-1 flex items-center gap-2 shadow-lg';
-    b.innerHTML = '<span></span><button id="mm-code" class="font-mono hidden bg-amber-500/90 rounded-full px-2 py-0.5" title="Click for a new invite code"></button><button id="mm-out" class="bg-white/20 hover:bg-white/30 rounded-full px-3 py-1 font-bold">Log out</button>';
+    b.innerHTML = '<span></span><button id="mm-code" class="font-mono hidden bg-amber-500/90 rounded-full px-2 py-0.5" title="Click to copy the invite code"></button><button id="mm-copy" class="hidden bg-white/20 hover:bg-white/30 rounded-full px-2 py-0.5 font-bold" title="Copy invite code">Copy</button><button id="mm-new" class="hidden bg-white/20 hover:bg-white/30 rounded-full px-2 py-0.5 font-bold" title="Generate a new invite code">&#8635;</button><button id="mm-out" class="bg-white/20 hover:bg-white/30 rounded-full px-3 py-1 font-bold">Log out</button>';
     b.firstChild.textContent = u.email + (role ? ' \u00b7 ' + role : '');
     document.body.appendChild(b);
     $('mm-out').onclick = async () => { wipe(); await auth.signOut(); location.reload(); };
     if (role === 'admin') {
-      const c = $('mm-code');
-      c.classList.remove('hidden');
-      db.ref('company/inviteCode').on('value', s => { c.textContent = 'Invite: ' + (s.val() || '...'); });
-      c.onclick = () => { if (confirm('Generate a new invite code? The old one stops working.')) db.ref('company/inviteCode').set(newCode()); };
+      const c = $('mm-code'), cp = $('mm-copy'), nw = $('mm-new');
+      let code = '';
+      [c, cp, nw].forEach(el => el.classList.remove('hidden'));
+      db.ref('company/inviteCode').on('value', s => { code = s.val() || ''; c.textContent = 'Invite: ' + (code || '...'); });
+      const copyCode = async () => {
+        if (!code) return;
+        try { await navigator.clipboard.writeText(code); }
+        catch (e) {
+          const t = document.createElement('textarea');
+          t.value = code; document.body.appendChild(t); t.select();
+          try { document.execCommand('copy'); } catch (e2) {}
+          t.remove();
+        }
+        cp.textContent = 'Copied!';
+        setTimeout(() => { cp.textContent = 'Copy'; }, 1500);
+      };
+      c.onclick = copyCode;
+      cp.onclick = copyCode;
+      nw.onclick = () => { if (confirm('Generate a new invite code? The old one stops working.')) db.ref('company/inviteCode').set(newCode()); };
     }
   }
 
