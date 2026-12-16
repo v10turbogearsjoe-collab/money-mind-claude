@@ -1028,6 +1028,9 @@
         };
 
         // Utility: Format Number with 2 decimals and thousands separator
+                // Escape user-entered text before it goes into innerHTML (stored-XSS guard).
+        const escCode = v => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '');
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         function formatMoney(num) {
             const val = Number(num) || 0;
             return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1041,7 +1044,7 @@
             const icon = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info');
 
             toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${esc(message)}</span>`;
             container.appendChild(toast);
 
             requestAnimationFrame(() => {
@@ -1294,7 +1297,7 @@
                         acc.movements.push({
                             date: entry.date,
                             entryId: entry.id,
-                            description: line.note ? `${entry.description} (${line.note})` : entry.description,
+                            description: line.note ? `${esc(entry.description)} (${esc(line.note)})` : entry.description,
                             debit,
                             credit,
                             runningBalance: acc.netBalance
@@ -1467,12 +1470,12 @@
             const filterSelect = document.getElementById('journal-filter-account');
             const currentFilter = filterSelect.value;
             filterSelect.innerHTML = `<option value="">All Accounts (${accounts.length})</option>` +
-                accounts.map(a => `<option value="${a.code}">${a.code} - ${a.name}</option>`).join('');
+                accounts.map(a => `<option value="${esc(a.code)}">${esc(a.code)} - ${esc(a.name)}</option>`).join('');
             filterSelect.value = currentFilter;
 
             const ledgerSelect = document.getElementById('ledger-account-select');
             const currentLedger = ledgerSelect.value;
-            ledgerSelect.innerHTML = accounts.map(a => `<option value="${a.code}">${a.code} - ${a.name} (${a.category})</option>`).join('');
+            ledgerSelect.innerHTML = accounts.map(a => `<option value="${esc(a.code)}">${esc(a.code)} - ${esc(a.name)} (${esc(a.category)})</option>`).join('');
             if (currentLedger && accounts.some(a => a.code === currentLedger)) {
                 ledgerSelect.value = currentLedger;
             } else if (accounts.length > 0) {
@@ -1517,7 +1520,7 @@
                     <tr class="hover:bg-slate-50 transition">
                         <td class="py-3 px-4 text-slate-600 tabular-nums">${mov.date}</td>
                         <td class="py-3 px-4 font-extrabold text-navy-800">${mov.entryId}</td>
-                        <td class="py-3 px-4 text-slate-800 font-medium">${mov.description}</td>
+                        <td class="py-3 px-4 text-slate-800 font-medium">${esc(mov.description)}</td>
                         <td class="py-3 px-4 text-right font-bold tabular-nums ${mov.debit > 0 ? 'text-emerald-700' : 'text-slate-300'}">
                             ${mov.debit > 0 ? formatMoney(mov.debit) : '—'}
                         </td>
@@ -1561,14 +1564,14 @@
 
             tbody.innerHTML = Object.values(state.accountMap).map(acc => `
                 <tr class="hover:bg-slate-50 transition">
-                    <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500 border-r border-slate-100">${acc.code}</td>
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500 border-r border-slate-100">${esc(acc.code)}</td>
                     <td class="py-3 px-4 font-bold text-navy-900 border-r border-slate-100">
-                        <button onclick="openAccountInLedger('${acc.code}')" class="hover:underline text-left flex items-center gap-1.5" title="Inspect in General Ledger">
-                            <span>${acc.name}</span>
+                        <button onclick="openAccountInLedger('${escCode(acc.code)}')" class="hover:underline text-left flex items-center gap-1.5" title="Inspect in General Ledger">
+                            <span>${esc(acc.name)}</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
                         </button>
                     </td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-600 border-r border-slate-100">${acc.category}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-600 border-r border-slate-100">${esc(acc.category)}</td>
                     <td class="py-3 px-4 text-right tabular-nums text-slate-700 border-r border-slate-100">${formatMoney(acc.totalDebit)}</td>
                     <td class="py-3 px-4 text-right tabular-nums text-slate-700 border-r border-slate-100">${formatMoney(acc.totalCredit)}</td>
                     <td class="py-3 px-4 text-right font-extrabold tabular-nums border-r border-slate-100 ${acc.debitBalance > 0 ? 'text-emerald-700 bg-emerald-50/30' : 'text-slate-300'}">
@@ -1659,7 +1662,7 @@
             document.getElementById('acc-code').value = acc.code;
             document.getElementById('acc-name').value = acc.name;
 
-            const combinedVal = `${acc.category}|${acc.subCategory}`;
+            const combinedVal = `${esc(acc.category)}|${esc(acc.subCategory)}`;
             const typeSelect = document.getElementById('acc-full-type');
             if ([...typeSelect.options].some(o => o.value === combinedVal)) {
                 typeSelect.value = combinedVal;
@@ -1672,7 +1675,7 @@
 
             document.getElementById('account-form-title').innerHTML = `
                 <i class="fa-solid fa-pen-to-square text-amber-600"></i>
-                <span>Edit Account: ${acc.name} (${acc.code})</span>
+                <span>Edit Account: ${esc(acc.name)} (${esc(acc.code)})</span>
             `;
             document.getElementById('account-form-subtitle').textContent = 'Update the account name, classification, or normal balance (changing category updates the account code prefix automatically).';
             document.getElementById('cancel-edit-account-btn').classList.remove('hidden');
@@ -1777,7 +1780,7 @@
 
             showConfirmModal(
                 'Delete Account',
-                `Are you sure you want to permanently delete "${acc.name}" (${acc.code}) from the Chart of Accounts?`,
+                `Are you sure you want to permanently delete "${esc(acc.name)}" (${esc(acc.code)}) from the Chart of Accounts?`,
                 () => {
                     accounts = accounts.filter(a => a.code !== code);
                     if (document.getElementById('editing-original-code').value === code) {
@@ -1817,12 +1820,12 @@
                 const hasMovements = acc.movements.length > 0;
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-4 font-mono text-xs font-extrabold text-navy-800">${acc.code}</td>
-                        <td class="py-3 px-4 font-bold text-slate-800">${acc.name}</td>
+                        <td class="py-3 px-4 font-mono text-xs font-extrabold text-navy-800">${esc(acc.code)}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${esc(acc.name)}</td>
                         <td class="py-3 px-4">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-navy-50 text-navy-800">${acc.category}</span>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-navy-50 text-navy-800">${esc(acc.category)}</span>
                         </td>
-                        <td class="py-3 px-4 text-xs text-slate-600">${acc.subCategory}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${esc(acc.subCategory)}</td>
                         <td class="py-3 px-4">
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${acc.normalBalance === 'Debit' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}">
                                 ${acc.normalBalance}
@@ -1832,10 +1835,10 @@
                         <td class="py-3 px-4 text-right font-extrabold tabular-nums text-navy-900">${formatMoney(acc.netBalance)}</td>
                         <td class="py-3 px-4 text-center no-print">
                             <div class="inline-flex items-center gap-1.5">
-                                <button onclick="startEditAccount('${acc.code}')" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition" title="Edit Account">
+                                <button onclick="startEditAccount('${escCode(acc.code)}')" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition" title="Edit Account">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                                <button onclick="confirmDeleteAccount('${acc.code}')" class="p-1.5 rounded-lg ${hasMovements ? 'text-slate-300 hover:text-rose-500' : 'text-rose-600 hover:bg-rose-50'} transition" title="${hasMovements ? 'Account linked to journal entries (click for details)' : 'Delete Account'}">
+                                <button onclick="confirmDeleteAccount('${escCode(acc.code)}')" class="p-1.5 rounded-lg ${hasMovements ? 'text-slate-300 hover:text-rose-500' : 'text-rose-600 hover:bg-rose-50'} transition" title="${hasMovements ? 'Account linked to journal entries (click for details)' : 'Delete Account'}">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -2083,7 +2086,7 @@
                         <tr class="hover:bg-slate-50 transition">
                             <td class="py-3 px-4 font-extrabold text-navy-800">${ent.id}</td>
                             <td class="py-3 px-4 text-slate-600 tabular-nums">${ent.date}</td>
-                            <td class="py-3 px-4 font-semibold text-slate-800">${ent.description}</td>
+                            <td class="py-3 px-4 font-semibold text-slate-800">${esc(ent.description)}</td>
                             <td class="py-3 px-4 text-xs text-slate-500">${accountsSummary}</td>
                             <td class="py-3 px-4 text-right font-extrabold text-emerald-700 tabular-nums">${formatMoney(total)}</td>
                         </tr>
@@ -2329,7 +2332,7 @@
             tr.className = 'journal-line-row hover:bg-slate-50/70';
 
             const optionsHtml = `<option value="">-- Select Account --</option>` +
-                accounts.map(a => `<option value="${a.code}" data-cat="${a.category}">${a.code} - ${a.name}</option>`).join('');
+                accounts.map(a => `<option value="${esc(a.code)}" data-cat="${esc(a.category)}">${esc(a.code)} - ${esc(a.name)}</option>`).join('');
 
             tr.innerHTML = `
                 <td class="py-2.5 px-3 text-center font-bold text-slate-400 row-idx">${rowIndex}</td>
@@ -2525,13 +2528,13 @@
                             <tr class="${bgGroup} ${rowBorder} hover:bg-navy-50/30 transition">
                                 <td class="py-2.5 px-4 font-extrabold text-navy-800">${isFirst ? ent.id : ''}</td>
                                 <td class="py-2.5 px-4 text-slate-600 tabular-nums">${isFirst ? ent.date : ''}</td>
-                                <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-500">${acc.code}</td>
+                                <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-500">${esc(acc.code)}</td>
                                 <td class="py-2.5 px-4 font-bold ${line.credit > 0 ? 'pl-8 text-slate-700' : 'text-navy-900'}">
-                                    ${line.credit > 0 ? 'Cr. ' : 'Dr. '}${acc.name}
+                                    ${line.credit > 0 ? 'Cr. ' : 'Dr. '}${esc(acc.name)}
                                 </td>
                                 <td class="py-2.5 px-4 text-xs text-slate-600">
-                                    ${isFirst ? `<span class="font-semibold text-slate-800">${ent.description}</span>` : ''}
-                                    ${line.note ? `<span class="text-slate-400 block">${line.note}</span>` : ''}
+                                    ${isFirst ? `<span class="font-semibold text-slate-800">${esc(ent.description)}</span>` : ''}
+                                    ${line.note ? `<span class="text-slate-400 block">${esc(line.note)}</span>` : ''}
                                 </td>
                                 <td class="py-2.5 px-4 text-right font-bold tabular-nums ${line.debit > 0 ? 'text-emerald-700' : 'text-slate-300'}">
                                     ${line.debit > 0 ? formatMoney(line.debit) : '—'}
@@ -2635,7 +2638,7 @@
                     const val = acc.creditBalance - acc.debitBalance;
                     html += `
                         <tr class="hover:bg-emerald-50/30 transition">
-                            <td class="py-2.5 px-6 text-slate-700 font-medium">${acc.name} <span class="text-xs font-mono text-slate-400">(${acc.code})</span></td>
+                            <td class="py-2.5 px-6 text-slate-700 font-medium">${esc(acc.name)} <span class="text-xs font-mono text-slate-400">(${esc(acc.code)})</span></td>
                             <td class="py-2.5 px-4 text-right font-bold tabular-nums text-slate-800">${formatMoney(val)}</td>
                             <td class="py-2.5 px-4 text-right tabular-nums text-slate-500">${pct(val)}</td>
                         </tr>
@@ -2662,7 +2665,7 @@
                     const val = acc.debitBalance - acc.creditBalance;
                     html += `
                         <tr class="hover:bg-rose-50/30 transition">
-                            <td class="py-2.5 px-6 text-slate-700 font-medium">${acc.name} <span class="text-xs font-mono text-slate-400">(${acc.code})</span></td>
+                            <td class="py-2.5 px-6 text-slate-700 font-medium">${esc(acc.name)} <span class="text-xs font-mono text-slate-400">(${esc(acc.code)})</span></td>
                             <td class="py-2.5 px-4 text-right font-bold tabular-nums text-slate-800">${formatMoney(val)}</td>
                             <td class="py-2.5 px-4 text-right tabular-nums text-slate-500">${pct(val)}</td>
                         </tr>
@@ -2699,7 +2702,7 @@
                     const val = acc.creditBalance - acc.debitBalance;
                     html += `
                         <tr class="hover:bg-emerald-50/30 transition">
-                            <td class="py-2.5 px-6 text-slate-700 font-medium">${acc.name} <span class="text-xs font-mono text-slate-400">(${acc.code})</span></td>
+                            <td class="py-2.5 px-6 text-slate-700 font-medium">${esc(acc.name)} <span class="text-xs font-mono text-slate-400">(${esc(acc.code)})</span></td>
                             <td class="py-2.5 px-4 text-right font-bold tabular-nums text-slate-800">${formatMoney(val)}</td>
                             <td class="py-2.5 px-4 text-right tabular-nums text-slate-500">${pct(val)}</td>
                         </tr>
@@ -2725,7 +2728,7 @@
                     const val = acc.debitBalance - acc.creditBalance;
                     html += `
                         <tr class="hover:bg-amber-50/30 transition">
-                            <td class="py-2.5 px-6 text-slate-700 font-medium">Less: ${acc.name} <span class="text-xs font-mono text-slate-400">(${acc.code})</span></td>
+                            <td class="py-2.5 px-6 text-slate-700 font-medium">Less: ${esc(acc.name)} <span class="text-xs font-mono text-slate-400">(${esc(acc.code)})</span></td>
                             <td class="py-2.5 px-4 text-right font-bold tabular-nums text-amber-800">(${formatMoney(val)})</td>
                             <td class="py-2.5 px-4 text-right tabular-nums text-slate-500">${pct(val)}</td>
                         </tr>
@@ -2752,7 +2755,7 @@
                     const val = acc.debitBalance - acc.creditBalance;
                     html += `
                         <tr class="hover:bg-rose-50/30 transition">
-                            <td class="py-2.5 px-6 text-slate-700 font-medium">${acc.name} <span class="text-xs font-mono text-slate-400">(${acc.code})</span></td>
+                            <td class="py-2.5 px-6 text-slate-700 font-medium">${esc(acc.name)} <span class="text-xs font-mono text-slate-400">(${esc(acc.code)})</span></td>
                             <td class="py-2.5 px-4 text-right font-bold tabular-nums text-slate-800">${formatMoney(val)}</td>
                             <td class="py-2.5 px-4 text-right tabular-nums text-slate-500">${pct(val)}</td>
                         </tr>
@@ -2818,7 +2821,7 @@
                 const val = acc.debitBalance - acc.creditBalance;
                 assetsHtml += `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-4 text-slate-700">${acc.name} (${acc.code})</td>
+                        <td class="py-2.5 px-4 text-slate-700">${esc(acc.name)} (${esc(acc.code)})</td>
                         <td class="py-2.5 px-3 text-right font-bold tabular-nums text-slate-900">${formatMoney(val)}</td>
                     </tr>
                 `;
@@ -2834,7 +2837,7 @@
                 const val = acc.debitBalance - acc.creditBalance;
                 assetsHtml += `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-4 text-slate-700">${acc.name} (${acc.code})</td>
+                        <td class="py-2.5 px-4 text-slate-700">${esc(acc.name)} (${esc(acc.code)})</td>
                         <td class="py-2.5 px-3 text-right font-bold tabular-nums text-slate-900">${formatMoney(val)}</td>
                     </tr>
                 `;
@@ -2853,7 +2856,7 @@
                 const val = acc.creditBalance - acc.debitBalance;
                 leHtml += `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-4 text-slate-700">${acc.name} (${acc.code})</td>
+                        <td class="py-2.5 px-4 text-slate-700">${esc(acc.name)} (${esc(acc.code)})</td>
                         <td class="py-2.5 px-3 text-right font-bold tabular-nums text-slate-900">${formatMoney(val)}</td>
                     </tr>
                 `;
@@ -2869,7 +2872,7 @@
                 const val = acc.creditBalance - acc.debitBalance;
                 leHtml += `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-4 text-slate-700">${acc.name} (${acc.code})</td>
+                        <td class="py-2.5 px-4 text-slate-700">${esc(acc.name)} (${esc(acc.code)})</td>
                         <td class="py-2.5 px-3 text-right font-bold tabular-nums text-slate-900">${formatMoney(val)}</td>
                     </tr>
                 `;
